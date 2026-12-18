@@ -231,9 +231,17 @@
   });
 
   // Shutter sound, made in the browser (no audio file)
+  // One shared AudioContext, made on the first tap: browsers only allow sound after the user interacts
+  let audio = null;
+  function getAudio() {
+    if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
+    return audio;
+  }
+
   function shutterSound() {
     try {
-      const ac = new (window.AudioContext || window.webkitAudioContext)();
+      const ac = getAudio();
       [0, .11].forEach(at => {
         const len = ac.sampleRate * .05, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
         for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 4);
@@ -244,10 +252,15 @@
   }
 
   // Jingle Bells chorus (public domain) as a music box, made in the browser (no audio file).
-  // Started from the shutter tap, because phones only allow sound after a tap.
-  function playMelody(delay) {
+  // Starts on the first tap anywhere on the page and keeps looping.
+  let musicOn = false;
+  function startMusic() {
+    if (musicOn) { getAudio(); return; }
+    musicOn = true;
     try {
-      const ac = new (window.AudioContext || window.webkitAudioContext)();
+      // Audio Session API (Safari 16.4+): tell the phone this page plays music
+      if (navigator.audioSession) navigator.audioSession.type = 'playback';
+      const ac = getAudio();
       const N = { C3: 130.81, F3: 174.61, G3: 196, D3: 146.83, C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99 };
       const q = .3;
       // [note, beats]
@@ -271,9 +284,14 @@
           o.connect(g).connect(master); o.start(at); o.stop(at + len + .05);
         });
       }
-      let t = ac.currentTime + delay;
-      bass.forEach((n, i) => bell(N[n], t + i * 4 * q, 4 * q, .25));
-      for (const [n, beats] of tune) { bell(N[n], t, Math.max(.6, beats * q * 1.6), .5); t += beats * q; }
+      const loopLen = bass.length * 4 * q;
+      (function playFrom(start) {
+        bass.forEach((n, i) => bell(N[n], start + i * 4 * q, 4 * q, .25));
+        let t = start;
+        for (const [n, beats] of tune) { bell(N[n], t, Math.max(.6, beats * q * 1.6), .5); t += beats * q; }
+        // queue the next round a second before this one ends
+        setTimeout(() => playFrom(start + loopLen + q * 2), (start + loopLen - ac.currentTime - 1) * 1000);
+      })(ac.currentTime + .2);
     } catch (e) {}
   }
 
@@ -369,15 +387,15 @@
   }
   addEventListener('resize', () => { if (reveal.classList.contains('on')) fitPrint(); });
 
+  document.addEventListener('pointerdown', startMusic);
+  document.addEventListener('click', startMusic);
+
   let taken = false;
   document.getElementById('shutter').addEventListener('click', () => {
     if (taken) return;
     taken = true;
     takeSelfie();
-    // Audio Session API (Safari 16.4+): tell the phone this page plays music
-    if (navigator.audioSession) navigator.audioSession.type = 'playback';
     shutterSound();
-    playMelody(1);
     if (navigator.vibrate) navigator.vibrate(40);
     document.getElementById('shots').textContent = '▮▮▮ 23';
     document.body.classList.add('snap');
