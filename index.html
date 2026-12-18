@@ -243,6 +243,40 @@
     } catch (e) {}
   }
 
+  // Jingle Bells chorus (public domain) as a music box, made in the browser (no audio file).
+  // Started from the shutter tap, because phones only allow sound after a tap.
+  function playMelody(delay) {
+    try {
+      const ac = new (window.AudioContext || window.webkitAudioContext)();
+      const N = { C3: 130.81, F3: 174.61, G3: 196, D3: 146.83, C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99 };
+      const q = .3;
+      // [note, beats]
+      const tune = [
+        ['E5',1],['E5',1],['E5',2], ['E5',1],['E5',1],['E5',2], ['E5',1],['G5',1],['C5',1.5],['D5',.5], ['E5',4],
+        ['F5',1],['F5',1],['F5',1.5],['F5',.5], ['F5',1],['E5',1],['E5',1],['E5',.5],['E5',.5], ['E5',1],['D5',1],['D5',1],['E5',1], ['D5',2],['G5',2],
+        ['E5',1],['E5',1],['E5',2], ['E5',1],['E5',1],['E5',2], ['E5',1],['G5',1],['C5',1.5],['D5',.5], ['E5',4],
+        ['F5',1],['F5',1],['F5',1.5],['F5',.5], ['F5',1],['E5',1],['E5',1],['E5',.5],['E5',.5], ['G5',1],['G5',1],['F5',1],['D5',1], ['C5',4]
+      ];
+      const bass = ['C3','C3','C3','C3','F3','C3','D3','G3','C3','C3','C3','C3','F3','C3','G3','C3'];
+      const master = ac.createGain();
+      master.gain.value = .35;
+      master.connect(ac.destination);
+      function bell(freq, at, len, vol) {
+        [[1, 1], [2, .35], [3, .12]].forEach(([mult, amp]) => {
+          const o = ac.createOscillator(), g = ac.createGain();
+          o.type = 'sine'; o.frequency.value = freq * mult;
+          g.gain.setValueAtTime(0, at);
+          g.gain.linearRampToValueAtTime(vol * amp, at + .01);
+          g.gain.exponentialRampToValueAtTime(.0001, at + len);
+          o.connect(g).connect(master); o.start(at); o.stop(at + len + .05);
+        });
+      }
+      let t = ac.currentTime + delay;
+      bass.forEach((n, i) => bell(N[n], t + i * 4 * q, 4 * q, .25));
+      for (const [n, beats] of tune) { bell(N[n], t, Math.max(.6, beats * q * 1.6), .5); t += beats * q; }
+    } catch (e) {}
+  }
+
   // Gold and red stars fall and come to rest on top of the snow drift
   function confetti() {
     const drift = document.getElementById('drift'), front = document.getElementById('driftFront');
@@ -341,6 +375,7 @@
     taken = true;
     takeSelfie();
     shutterSound();
+    playMelody(1);
     if (navigator.vibrate) navigator.vibrate(40);
     document.getElementById('shots').textContent = '▮▮▮ 23';
     document.body.classList.add('snap');
