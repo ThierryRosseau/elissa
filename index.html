@@ -374,6 +374,8 @@
     if (taken) return;
     taken = true;
     takeSelfie();
+    // Audio Session API (Safari 16.4+): tell the phone this page plays music
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
     shutterSound();
     playMelody(1);
     if (navigator.vibrate) navigator.vibrate(40);
