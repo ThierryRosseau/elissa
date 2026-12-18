@@ -68,7 +68,7 @@
 
   /* ---------- the photo ---------- */
   #reveal {
-    position: fixed; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    position: fixed; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center;
     padding: calc(env(safe-area-inset-top) + 20px) 24px calc(env(safe-area-inset-bottom) + 20px);
     visibility: hidden; overflow-y: auto;
   }
@@ -86,7 +86,10 @@
   .caption { margin-top: 12px; text-align: center; color: #2b2b2b; font-family: "Bradley Hand", "Segoe Print", "Marker Felt", cursive; font-size: 20px; opacity: 0; }
   .on .caption { animation: fade 1s ease 3.6s forwards; }
 
-  .msg { max-width: 360px; margin-top: 30px; text-align: center; }
+  .msg { max-width: 360px; margin-top: 22px; text-align: center; }
+  /* auto margins centre the content but, unlike justify-content, never push the top out of reach */
+  .print { margin-top: auto; }
+  #again { margin-bottom: auto; }
   .msg > * { opacity: 0; transform: translateY(10px); }
   .on .msg > * { animation: rise .9s ease forwards; }
   .on .msg > :nth-child(1) { animation-delay: 4.4s; }
@@ -97,7 +100,7 @@
   @keyframes rise { to { opacity: 1; transform: none; } }
   @keyframes fade { to { opacity: 1; } }
   .msg h1 { font-family: Georgia, serif; font-weight: normal; font-size: clamp(26px, 7.5vw, 34px); color: #ffe3a3; }
-  .msg p { margin-top: 12px; font-size: clamp(16px, 4.4vw, 18px); line-height: 1.5; color: #e9eef5; }
+  .msg p { margin-top: 8px; font-size: clamp(16px, 4.4vw, 18px); line-height: 1.5; color: #e9eef5; }
   .msg .gift { font-size: clamp(18px, 5vw, 21px); color: #fff; font-weight: 600; }
   .msg .sign { font-family: "Bradley Hand", "Segoe Print", "Marker Felt", cursive; font-size: 24px; color: #ffe3a3; margin-top: 18px; }
   #again { margin-top: 22px; background: none; border: 1px solid rgba(255,255,255,.4); color: rgba(255,255,255,.75); border-radius: 20px; padding: 8px 18px; font-size: 13px; letter-spacing: 1px; cursor: pointer; opacity: 0; }
@@ -278,6 +281,16 @@
     cam.classList.remove('live');
   }
 
+  // Size the photo so photo + message fit the visible screen (innerHeight excludes the browser bars)
+  function fitPrint() {
+    const print = document.querySelector('.print'), msg = document.querySelector('.msg'), again = document.getElementById('again');
+    const cs = getComputedStyle(reveal);
+    const free = innerHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)
+      - msg.offsetHeight - 22 - again.offsetHeight - 22 - 70 - 12;
+    print.style.width = Math.max(160, Math.min(innerWidth * .78, 320, free + 28)) + 'px';
+  }
+  addEventListener('resize', () => { if (reveal.classList.contains('on')) fitPrint(); });
+
   let taken = false;
   document.getElementById('shutter').addEventListener('click', () => {
     if (taken) return;
@@ -287,7 +300,7 @@
     if (navigator.vibrate) navigator.vibrate(40);
     document.getElementById('shots').textContent = '▮▮▮ 23';
     document.body.classList.add('snap');
-    setTimeout(() => { vf.classList.add('gone'); reveal.classList.add('on'); }, 250);
+    setTimeout(() => { vf.classList.add('gone'); reveal.classList.add('on'); fitPrint(); }, 250);
     setTimeout(confetti, 8800);
   });
 
